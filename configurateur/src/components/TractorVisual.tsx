@@ -47,7 +47,7 @@ function Photo({ src, alt, tags, priority }: { src: string; alt: string; tags?: 
       alt={alt}
       fetchPriority={priority ? 'high' : undefined}
       onError={() => setFailed(true)}
-      style={{ width: '100%', height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 30px 30px rgba(0,0,0,.5))' }}
+      style={{ width: '100%', height: '100%', objectFit: 'contain' }}
     />
   );
 }
@@ -134,7 +134,7 @@ function Spin({ spinUrl, spinFrames = 36, variant = 'base', name, hint, tags, au
           <div style={{ height: '100%', width: `${(loaded / frames.length) * 100}%`, background: 'var(--accent)', transition: 'width .2s' }} />
         </div>
       )}
-      {hint && <div className="spin-hint">{hint} · 360°</div>}
+      {hint && <div className="spin-hint">{hint}</div>}
     </div>
   );
 }

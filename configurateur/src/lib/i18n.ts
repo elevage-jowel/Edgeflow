@@ -176,6 +176,9 @@ const fr = {
     savedShow: 'Lien de votre configuration :',
     yourConfig: 'Votre configuration',
     change: 'Modifier',
+    slipTitle: 'Bon de commande',
+    slipLine: 'ligne',
+    slipLines: 'lignes',
     dragHint: 'Glissez pour tourner',
     illustration: 'Illustration : la photo du modèle choisi s’affichera ici',
     reasons: {
@@ -433,6 +436,9 @@ const nl: Dict = {
     savedShow: 'Link naar uw configuratie:',
     yourConfig: 'Uw configuratie',
     change: 'Wijzigen',
+    slipTitle: 'Bestelbon',
+    slipLine: 'regel',
+    slipLines: 'regels',
     dragHint: 'Sleep om te draaien',
     illustration: 'Illustratie: de foto van het gekozen model verschijnt hier',
     reasons: {

@@ -416,6 +416,9 @@ for item in mach:
         t = tables[i] if tables else by_width.get(width_of_name(v['name']), [])
         ww = num(spec(t, 'Largeur de travail (cm)'))
         nm = v['name']
+        # Herco saisit parfois la largeur en mm dans la colonne en cm (Fox 1600 : « 1600 ») :
+        # si le nom du modèle porte ce même nombre, c'est des millimètres.
+        if ww and ww >= 1000 and re.search(r'(?<!\d)%d(?!\d)' % ww, nm): ww = ww / 10
         if ww is None:
             m = re.search(r'(\d+(?:[.,]\d+)?)\s*(cm|m)\b', nm, re.I)
             if m: ww = num(m.group(1)) * (100 if m.group(2).lower() == 'm' else 1)

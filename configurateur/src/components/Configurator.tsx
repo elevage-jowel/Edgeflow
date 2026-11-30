@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Catalog, CMachine, COption, CTractor, Selection } from '@/lib/catalog-types';
+import type { QuoteLine } from '@/db/schema';
 import { checkMachine, defaultOptions, optionAppliesTo, optionState, selectedFeatures, toggleOption, visualKey, type MachineCheck } from '@/lib/compat';
 import { buildLines, totalsOf } from '@/lib/pricing';
 import { formatEur, withVat } from '@/lib/money';
@@ -37,6 +38,9 @@ export function Configurator({ locale, catalog, initial, initialStep, parentToke
   const panelRef = useRef<HTMLDivElement>(null);
 
   const tractor = catalog.tractors.find((x) => x.ref === tractorRef) ?? null;
+  // Avant tout choix, la scène montre le tracteur survolé dans la liste (photo réelle).
+  const [previewRef, setPreviewRef] = useState<string | null>(null);
+  const preview = tractor ? null : catalog.tractors.find((x) => x.ref === previewRef) ?? catalog.tractors.find((x) => x.images.length) ?? null;
   const selection: Selection | null = tractor ? { tractor: tractor.ref, options: opts, machines } : null;
   const { lines } = useMemo(() => (selection ? buildLines(catalog, selection) : { lines: [] }), [catalog, selection?.tractor, opts, machines]); // eslint-disable-line react-hooks/exhaustive-deps
   const totals = totalsOf(lines);
@@ -102,11 +106,11 @@ export function Configurator({ locale, catalog, initial, initialStep, parentToke
     <div className="cfg">
       <section className="cfg-visual studio" aria-label={m.cfg.yourConfig}>
         <div className="tag">
-          <small>{tractor ? `${tractor.brand} · ${m.cfg.yourConfig}` : m.cfg.yourConfig}</small>
-          <b>{tractor ? tractor.name : m.cfg.stepTitles[0]}</b>
+          {(tractor ?? preview) && <small>{(tractor ?? preview)!.brand}</small>}
+          <b>{tractor ? tractor.name : preview ? preview.name : m.cfg.stepTitles[0]}</b>
           {tractor && (
             <button type="button" className="reset" onClick={reset}>
-              ↺ {m.cfg.restart}
+              {m.cfg.restart}
             </button>
           )}
         </div>
@@ -124,15 +128,13 @@ export function Configurator({ locale, catalog, initial, initialStep, parentToke
               hint={m.cfg.dragHint}
               priority
             />
+          ) : preview ? (
+            <TractorVisual key={preview.ref} name={`${preview.brand} ${preview.name}`} images={preview.images.slice(0, 1)} tags={[]} priority />
           ) : (
             <TractorVisual name="" images={[]} tags={['arceau']} />
           )}
         </div>
-        <div className="chips">
-          {lines.slice(1).map((l) => (
-            <span className="chip" key={l.ref}>{l.label.length > 38 ? l.label.slice(0, 36) + '…' : l.label}</span>
-          ))}
-        </div>
+        {tractor && <OrderSlip locale={locale} lines={lines} onEdit={goto} />}
         <MachineCard locale={locale} catalog={catalog} selected={machines} />
       </section>
 
@@ -147,18 +149,17 @@ export function Configurator({ locale, catalog, initial, initialStep, parentToke
               aria-current={i === step ? 'step' : undefined}
               className={i < step ? 'done' : undefined}
             >
-              {i + 1} {label}
+              <span className="no">{i + 1}</span>
+              {label}
             </button>
           ))}
         </nav>
 
         <div className="cfg-body step-anim" key={step}>
-          <div>
-            <h2>{stepTitle}</h2>
-          </div>
+          <h2>{stepTitle}</h2>
           <p className="lead">{m.cfg.stepLeads[step]}</p>
 
-          {step === 0 && <TractorStep locale={locale} catalog={catalog} current={tractorRef} onChoose={chooseTractor} />}
+          {step === 0 && <TractorStep locale={locale} catalog={catalog} current={tractorRef} onChoose={chooseTractor} onPreview={setPreviewRef} />}
           {tractor && groupForStep && groupForStep !== 'chargeur' && (
             <OptionStep locale={locale} tractor={tractor} all={catalog.options} group={groupForStep} selected={opts} onToggle={toggle} />
           )}
@@ -191,8 +192,8 @@ export function Configurator({ locale, catalog, initial, initialStep, parentToke
           </div>
           <div className="cfg-nav">
             {step > 0 && (
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => goto(step - 1)} aria-label={m.cfg.back}>
-                ←
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => goto(step - 1)}>
+                {m.cfg.back}
               </button>
             )}
             {step < 6 && (
@@ -209,7 +210,7 @@ export function Configurator({ locale, catalog, initial, initialStep, parentToke
 
 // ─────────────────────────── Étape 1 : tracteur ───────────────────────────
 
-function TractorStep({ locale, catalog, current, onChoose }: { locale: Locale; catalog: Catalog; current: string | null; onChoose: (r: string) => void }) {
+function TractorStep({ locale, catalog, current, onChoose, onPreview }: { locale: Locale; catalog: Catalog; current: string | null; onChoose: (r: string) => void; onPreview: (r: string) => void }) {
   const m = t(locale);
   const [band, setBand] = useState<string | null>(null);
   const [usage, setUsage] = useState<string | null>(null);
@@ -245,7 +246,7 @@ function TractorStep({ locale, catalog, current, onChoose }: { locale: Locale; c
       </div>
       <div className="opt-list" role="radiogroup" aria-label={m.cfg.stepTitles[0]}>
         {list.map((x) => (
-          <button key={x.ref} type="button" role="radio" aria-checked={x.ref === current} className="opt tractor" onClick={() => onChoose(x.ref)}>
+          <button key={x.ref} type="button" role="radio" aria-checked={x.ref === current} className="opt tractor" onClick={() => onChoose(x.ref)} onPointerEnter={() => onPreview(x.ref)} onFocus={() => onPreview(x.ref)}>
             <span className="ic">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {x.image ? <img src={optimized(x.image, 256)} alt="" loading="lazy" /> : <span>⌁</span>}
@@ -562,6 +563,34 @@ function MachineCard({ locale, catalog, selected }: { locale: Locale; catalog: C
       <span className="mc-d">
         {[last.workingWidthCm ? `${last.workingWidthCm} cm` : null, last.priceHt != null ? `${formatEur(last.priceHt, locale)} ${m.product.excl}` : m.product.priceOnRequest].filter(Boolean).join(' · ')}
       </span>
+    </div>
+  );
+}
+
+/** Bon de commande : les lignes choisies s'ajoutent au fil des étapes, comme au comptoir. */
+function OrderSlip({ locale, lines, onEdit }: { locale: Locale; lines: QuoteLine[]; onEdit: (step: number) => void }) {
+  const m = t(locale);
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    list.current?.scrollTo({ top: list.current.scrollHeight, behavior: 'smooth' });
+  }, [lines.length]);
+  return (
+    <div className="slip">
+      <div className="slip-h">
+        <span>{m.cfg.slipTitle}</span>
+        <span>{lines.length} {lines.length > 1 ? m.cfg.slipLines : m.cfg.slipLine}</span>
+      </div>
+      <ol ref={list}>
+        {lines.map((l) => (
+          <li key={`${l.group}-${l.ref}`}>
+            <button type="button" onClick={() => onEdit(STEP_OF_GROUP[l.group] ?? 0)} title={m.cfg.change}>
+              <span className="sl-r">{l.ref}</span>
+              <span className="sl-l">{l.label}</span>
+              <span className="sl-p">{l.priceHt == null ? m.product.priceOnRequest : l.priceHt === 0 ? m.cfg.included : formatEur(l.priceHt * (l.qty ?? 1), locale)}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }
