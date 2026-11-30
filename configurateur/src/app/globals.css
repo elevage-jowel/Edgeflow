@@ -519,3 +519,10 @@ h1, h2, h3, .display, .wide { font-family: var(--font-display), var(--font-body)
 .cfg-steps button { white-space: nowrap; }
 @media (max-width: 860px) { .machine-card { display: none; } .cfg-visual .reset { margin-top: 8px; } }
 .filter-group > span { letter-spacing: 0; text-transform: none; font-size: 14px; font-weight: 600; color: var(--fg); }
+@media (max-width: 560px) {
+  .cfg-total { gap: 10px; }
+  .cfg-total .ht { font-size: 32px; }
+  .cfg-total .ttc { font-size: 13px; }
+  .cfg-nav { gap: 6px; }
+  .cfg-nav .btn { padding: 0 14px; min-height: 44px; font-size: 14px; }
+}
